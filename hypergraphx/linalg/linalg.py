@@ -292,19 +292,11 @@ def adjacency_matrix_by_order(
     -------
     The adjacency matrix of the hypergraph for a given order and the dictionary of node mappings.
     """
-    incidence, mapping = incidence_matrix_by_order(
-        hypergraph,
-        order,
-        keep_isolated_nodes=True,
-        return_mapping=True,
+    return adjacency_matrix(
+        hypergraph.get_edges(order=order, subhypergraph=True, keep_isolated_nodes=True),
+        return_mapping=return_mapping,
         format=format,
     )
-    adj = _as_sparse_format(incidence @ incidence.transpose(), format)
-    adj.setdiag(0)
-    if return_mapping:
-        return adj, mapping
-    else:
-        return adj
 
 
 def dual_random_walk_adjacency(
@@ -378,17 +370,12 @@ def laplacian_matrix_by_order(
     return_mapping: bool = False,
     format: SparseFormat = "csr",
 ) -> sparse.sparray | Tuple[sparse.sparray, Dict[int, Any]]:
-    incidence, mapping = incidence_matrix_by_order(
-        hypergraph,
-        order,
-        shape,
-        keep_isolated_nodes=True,
-        return_mapping=True,
-        format=format,
+    adjacency, mapping = adjacency_matrix_by_order(
+        hypergraph, order, return_mapping=True, format=format
     )
 
     degree_mtx = degree_matrix(hypergraph, order, mapping=mapping, format=format)
-    laplacian = degree_mtx.multiply(order + 1) - (incidence @ incidence.transpose())
+    laplacian = degree_mtx.multiply(order) - adjacency
     laplacian = _as_sparse_format(laplacian, format)
 
     if weighted:
